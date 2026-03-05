@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master en Jerarquía - Matemáticas 1º ESO</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --secondary: #7c3aed;
+            --success: #059669;
+            --error: #dc2626;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .app-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 650px;
+            padding: 2rem;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        /* Marcador de Progreso */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+
+        .stat-item {
+            padding: 10px;
+            border-radius: 12px;
+            background: var(--bg-color);
+            border-bottom: 4px solid #cbd5e1;
+        }
+
+        .stat-value { display: block; font-size: 1.5rem; font-weight: 800; }
+        .stat-label { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); }
+
+        /* Área de Ejercicio */
+        .exercise-area { margin-bottom: 2rem; }
+
+        .question-text {
+            font-size: 1.1rem;
+            color: var(--secondary);
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .math-expression {
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 1.5rem 0;
+            color: var(--text-main);
+            word-break: break-all;
+            line-height: 1.2;
+        }
+
+        .highlight {
+            color: var(--primary);
+            border-bottom: 5px solid var(--primary);
+            padding: 0 5px;
+        }
+
+        /* Controles */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="number"] {
+            width: 150px;
+            padding: 15px;
+            font-size: 1.5rem;
+            border: 3px solid #e2e8f0;
+            border-radius: 12px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus { border-color: var(--primary); }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .btn-check { background: var(--primary); color: white; }
+        .btn-next { background: var(--secondary); color: white; margin-top: 10px; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* Feedback y Explicación */
+        #feedback-container {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 16px;
+            text-align: left;
+            display: none;
+        }
+
+        .fb-correct { background: #dcfce7; border: 2px solid var(--success); }
+        .fb-incorrect { background: #fee2e2; border: 2px solid var(--error); }
+
+        .fb-title { font-size: 1.3rem; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; }
+
+        .step-by-step {
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+
+        .step-line { margin: 5px 0; border-left: 3px solid var(--text-muted); padding-left: 10px; }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 480px) {
+            .math-expression { font-size: 2rem; }
+            .app-container { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="stats-bar">
+        <div class="stat-item"><span class="stat-value" id="count-total">0</span><span class="stat-label">Total</span></div>
+        <div class="stat-item" style="color: var(--success)"><span class="stat-value" id="count-hits">0</span><span class="stat-label">Aciertos</span></div>
+        <div class="stat-item" style="color: var(--error)"><span class="stat-value" id="count-miss">0</span><span class="stat-label">Errores</span></div>
+    </div>
+
+    <div id="game-view">
+        <div class="exercise-area">
+            <div id="question-prompt" class="question-text">Resuelve la siguiente operación:</div>
+            <div id="expression-display" class="math-expression"></div>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="user-input" placeholder="?" aria-label="Resultado">
+            <button class="btn btn-check" id="btn-submit" onclick="validate()">Comprobar respuesta</button>
+            <button class="btn btn-next hidden" id="btn-new" onclick="initExercise()">Nueva operación</button>
+        </div>
+
+        <div id="feedback-container">
+            <div id="feedback-header" class="fb-title"></div>
+            <div id="feedback-body"></div>
+            <div id="explanation-box" class="step-by-step"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Configuración y Estado
+    let hits = 0;
+    let misses = 0;
+    let total = 0;
+    let currentExercise = null;
+
+    const ops = [
+        { s: '+', f: (a, b) => a + b, p: 1 },
+        { s: '-', f: (a, b) => a - b, p: 1 },
+        { s: '×', f: (a, b) => a * b, p: 2 },
+        { s: '÷', f: (a, b) => a / b, p: 2 }
+    ];
+
+    function getRandom(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // Generador de expresiones controladas
+    function generateExercise() {
+        const useParenthesis = Math.random() > 0.4;
+        let steps = [];
+        let finalResult = 0;
+        let displayStr = "";
+
+        if (useParenthesis) {
+            // Estructura: (a op1 b) op2 c
+            const a = getRandom(-10, 10);
+            const b = getRandom(1, 10);
+            const opInner = ops[getRandom(0, 1)]; // + o - para empezar suave
+            const resInner = opInner.f(a, b);
+            
+            const opOuter = ops[getRandom(2, 3)]; // x o /
+            let c, resOuter;
+            
+            if (opOuter.s === '÷') {
+                c = getRandom(1, 5);
+                // Ajustar b para que (a op b) sea divisible por c
+                const target = resInner - (resInner % c);
+                const correctedA = target - (opInner.s === '+' ? b : -b);
+                const finalA = correctedA;
+                const finalResInner = opInner.f(finalA, b);
+                displayStr = `(${finalA} ${opInner.s} ${b < 0 ? '('+b+')' : b}) ${opOuter.s} ${c}`;
+                finalResult = finalResInner / c;
+                steps = [
+                    { exp: displayStr, highlight: `(${finalA} ${opInner.s} ${b < 0 ? '('+b+')' : b})` },
+                    { exp: `${finalResInner} ${opOuter.s} ${c}`, highlight: `${finalResInner} ${opOuter.s} ${c}` },
+                    { exp: `${finalResult}`, highlight: "" }
+                ];
+            } else {
+                c = getRandom(2, 5);
+                displayStr = `(${a} ${opInner.s} ${b < 0 ? '('+b+')' : b}) ${opOuter.s} ${c}`;
+                finalResult = resInner * c;
+                steps = [
+                    { exp: displayStr, highlight: `(${a} ${opInner.s} ${b < 0 ? '('+b+')' : b})` },
+                    { exp: `${resInner} ${opOuter.s} ${c}`, highlight: `${resInner} ${opOuter.s} ${c}` },
+                    { exp: `${finalResult}`, highlight: "" }
+                ];
+            }
+        } else {
+            // Estructura: a + b * c
+            const b = getRandom(-5, 5);
+            const c = getRandom(2, 6);
+            const a = getRandom(-20, 20);
+            const op2 = ops[2]; // Multiplicación obligada para jerarquía
+            const op1 = ops[getRandom(0, 1)]; // Suma o resta
+            
+            displayStr = `${a} ${op1.s} ${b < 0 ? '('+b+')' : b} ${op2.s} ${c}`;
+            const multPart = b * c;
+            finalResult = op1.f(a, multPart);
+            
+            steps = [
+                { exp: displayStr, highlight: `${b < 0 ? '('+b+')' : b} ${op2.s} ${c}` },
+                { exp: `${a} ${op1.s} ${multPart < 0 ? '('+multPart+')' : multPart}`, highlight: `${a} ${op1.s} ${multPart < 0 ? '('+multPart+')' : multPart}` },
+                { exp: `${finalResult}`, highlight: "" }
+            ];
+        }
+
+        return { displayStr, finalResult, steps };
+    }
+
+    function initExercise() {
+        currentExercise = generateExercise();
+        document.getElementById('expression-display').innerHTML = currentExercise.displayStr;
+        document.getElementById('user-input').value = "";
+        document.getElementById('user-input').disabled = false;
+        document.getElementById('feedback-container').style.display = 'none';
+        document.getElementById('btn-submit').classList.remove('hidden');
+        document.getElementById('btn-new').classList.add('hidden');
+        document.getElementById('user-input').focus();
+    }
+
+    function validate() {
+        const userVal = parseInt(document.getElementById('user-input').value);
+        if (isNaN(userVal)) return;
+
+        total++;
+        const isCorrect = userVal === currentExercise.finalResult;
+        if (isCorrect) hits++; else misses++;
+
+        updateStats();
+        showFeedback(isCorrect);
+    }
+
+    function updateStats() {
+        document.getElementById('count-total').innerText = total;
+        document.getElementById('count-hits').innerText = hits;
+        document.getElementById('count-miss').innerText = misses;
+    }
+
+    function showFeedback(correct) {
+        const container = document.getElementById('feedback-container');
+        const header = document.getElementById('feedback-header');
+        const body = document.getElementById('feedback-body');
+        const explanation = document.getElementById('explanation-box');
+        
+        container.style.display = 'block';
+        container.className = correct ? 'fb-correct' : 'fb-incorrect';
+        
+        header.innerHTML = correct ? '✅ ¡Correcto! ¡Buen trabajo!' : '❌ ¡Casi! Revisa el orden';
+        body.innerHTML = correct ? 'Has aplicado la jerarquía perfectamente.' : `El resultado correcto es <strong>${currentExercise.finalResult}</strong>. Mira cómo se resuelve:`;
+        
+        // Generar pasos visuales
+        explanation.innerHTML = "";
+        currentExercise.steps.forEach((step, idx) => {
+            if (idx < currentExercise.steps.length - 1) {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'step-line';
+                // Resaltar lo que se opera en este paso
+                let formatted = step.exp.replace(step.highlight, `<span class="highlight">${step.highlight}</span>`);
+                stepDiv.innerHTML = `Paso ${idx + 1}: ${formatted}`;
+                explanation.appendChild(stepDiv);
+            }
+        });
+
+        document.getElementById('user-input').disabled = true;
+        document.getElementById('btn-submit').classList.add('hidden');
+        document.getElementById('btn-new').classList.remove('hidden');
+    }
+
+    // Soporte para tecla Enter
+    document.getElementById('user-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            if (document.getElementById('btn-submit').classList.contains('hidden')) {
+                initExercise();
+            } else {
+                validate();
+            }
+        }
+    });
+
+    // Iniciar al cargar
+    window.onload = initExercise;
+</script>
+
+</body>
+</html>
